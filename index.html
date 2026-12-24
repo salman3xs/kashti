@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Kashti paper boat</title>
-<meta name="description" content="A 2D paper boat game for an upright phone. The player tilts the phone left or right to aim and blows into the microphone to push the boat past rocks, logs and frogs while collecting marigolds. Top-down endless runner on a monsoon stream, teal water and red earth banks.">
+<meta name="description" content="A 2D paper boat game for an upright phone. The player tilts the phone left or right to aim and blows into the microphone to push the boat past rocks, logs and frogs while collecting marigolds. Also has 1v1 duels on two phones, best of five rounds, won by ramming the side of the other boat, plus practice against the computer. Top-down endless runner on a monsoon stream, teal water and red earth banks.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#7a2c1b">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap">
@@ -30,9 +30,14 @@ h1,h2,p{margin:0}h1{font-size:clamp(44px,8vmin,64px);line-height:1;font-weight:8
 #wind{align-self:center;width:min(280px,70vw);text-align:center;font-size:14px;text-shadow:0 1px 2px #000a}
 #bar{height:12px;border-radius:6px;background:#0007;position:relative;overflow:hidden;margin-top:3px}
 #bar i{position:absolute;top:0;bottom:0;background:var(--gold)}#aim{position:absolute;top:0;bottom:0;width:12px;margin-left:-6px;border-radius:6px;background:#fff}#bar b{position:absolute;left:calc(50% - 1px);top:0;bottom:0;width:2px;background:#fff}
+#vs{flex:1;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;font-weight:600;text-shadow:0 1px 2px #000a}
+#vs div:last-child{text-align:right}#vs svg{width:24px;height:17px}#vs .gone{opacity:.25}#rd{text-align:center;font-size:15px;padding-top:3px}#pB{color:#ffa48a}
+#ban{position:absolute;left:16px;right:16px;top:19%;text-align:center;font-size:clamp(34px,10vw,52px);line-height:1.05;font-weight:800;text-shadow:0 3px 0 #0007}
+#hud.duel #solo,#hud:not(.duel) #vs,#hud:not(.duel) #ban{display:none}
 </style>
 <div id="hud" hidden>
-  <div class="row"><div><div id="dist">0 m</div><div id="sub"><span id="lives"></span><span id="flw">0 marigolds</span></div></div>
+  <div id="ban" role="status"></div>
+  <div class="row"><div id="vs"><div>You<br><span id="pA"></span></div><div id="rd"></div><div><span id="thN">Them</span><br><span id="pB"></span></div></div><div id="solo"><div id="dist">0 m</div><div id="sub"><span id="lives"></span><span id="flw">0 marigolds</span></div></div>
   <button id="pauseB" aria-label="Pause"><svg width="18" height="18" fill="currentColor"><path d="M2 1h5v16H2zM11 1h5v16h-5z"/></svg></button></div>
   <div id="wind"><span id="windT"></span><div id="bar"><i id="fill"></i><b></b><u id="aim"></u></div></div>
 </div>
@@ -49,6 +54,7 @@ h1,h2,p{margin:0}h1{font-size:clamp(44px,8vmin,64px);line-height:1;font-weight:8
 #rot{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:24px;background:var(--earth);font-size:22px;font-weight:600}
 @media (orientation:landscape) and (pointer:coarse){#rot{display:grid}}
 #prog{height:12px;border-radius:6px;background:var(--deep);overflow:hidden}#prog i{display:block;height:100%;width:0;background:var(--gold)}
+#code{font-size:58px;line-height:1;font-weight:800;letter-spacing:.12em;text-align:center;background:var(--deep);border-radius:14px;padding:14px 0 10px .12em}#codeI{font:800 24px 'Baloo 2',sans-serif;letter-spacing:.12em;text-transform:uppercase;width:100%;min-height:52px;border:0;border-radius:14px;padding:4px 14px;background:var(--paper);color:var(--ink)}#codeI:focus-visible{outline:3px solid var(--gold)}.join{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
 #score{font-size:46px;line-height:1;font-weight:800}
 </style>
 <div id="sheet">
@@ -56,7 +62,7 @@ h1,h2,p{margin:0}h1{font-size:clamp(44px,8vmin,64px);line-height:1;font-weight:8
     <h1>Kashti</h1>
     <p>Your paper boat is loose in a monsoon stream. Tilt the phone to aim, then blow to push the boat that way.</p>
     <p class="msg" id="msg" hidden></p>
-    <div class="btns"><button id="breath">Start</button></div>
+    <div class="btns"><button id="breath">Sail alone</button><button id="duelB">1v1 duel</button></div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><p class="note" id="best"></p></div>
   </section>
   <section id="cal" hidden>
@@ -65,6 +71,14 @@ h1,h2,p{margin:0}h1{font-size:clamp(44px,8vmin,64px);line-height:1;font-weight:8
     <div id="prog"><i id="progI"></i></div>
     <button id="calB">Set sail</button><button id="calR" class="alt">Start setup again</button>
   </section>
+  <section id="duel" hidden><h2>1v1 duel</h2>
+    <p>Tilt to turn, blow to go. Ram the other boat's side with your bow to win the round. First to 3 wins, best of 5.</p>
+    <p class="msg" id="dMsg" hidden></p>
+    <div class="btns" id="net"><button id="hostB">Create a game</button><form class="join" id="joinF"><input id="codeI" maxlength="4" placeholder="CODE" aria-label="Game code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="joinB">Join</button></form></div>
+    <div class="btns"><button id="aiB" class="alt">Practice against the computer</button><button id="dBack" class="alt">Back</button></div></section>
+  <section id="dwait" hidden><h2 id="wT"></h2><p id="code"></p><p id="wP"></p><div class="btns"><button id="shareB">Share link</button><button id="wBack" class="alt">Cancel</button></div></section>
+  <section id="dpause" hidden><h2 id="dpT"></h2><div class="btns"><button id="dGo">Keep playing</button><button id="dQuit" class="alt">Leave the duel</button></div></section>
+  <section id="dend" hidden><h2 id="deT"></h2><p id="deS" style="font-size:46px;line-height:1;font-weight:800"></p><p id="deP"></p><div class="btns"><button id="reB">Rematch</button><button id="deQ" class="alt">Back to start</button></div></section>
   <section id="pause" hidden><h2>Paused</h2><div class="btns"><button id="resume">Keep sailing</button><button id="recal" class="alt">Set up again</button><button id="quit" class="alt">Back to start</button></div></section>
   <section id="over" hidden><h2>The boat got soaked</h2><p id="score"></p><p id="overP"></p><div class="btns"><button id="again">Fold a new boat</button><button id="quit2" class="alt">Back to start</button></div></section>
 </div>
@@ -227,16 +241,17 @@ function blob(r,s,k=1,dx=0,dy=0){const n=8,p=[];for(let i=0;i<n;i++){const a=i/n
   g.beginPath();for(let i=0;i<n;i++){const a=p[i],b=p[(i+1)%n],x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;i?g.quadraticCurveTo(a[0],a[1],x,y):g.moveTo(x,y)}g.quadraticCurveTo(p[0][0],p[0][1],(p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2);g.fill()}
 function hull(k=1){g.beginPath();g.moveTo(0,-.86*k);g.bezierCurveTo(.3*k,-.52*k,.42*k,-.2*k,.4*k,.08*k);g.bezierCurveTo(.38*k,.4*k,.2*k,.66*k,0,.82*k);g.bezierCurveTo(-.2*k,.66*k,-.38*k,.4*k,-.4*k,.08*k);g.bezierCurveTo(-.42*k,-.2*k,-.3*k,-.52*k,0,-.86*k);g.closePath()}
 function tri(c,...p){g.fillStyle=c;g.beginPath();p.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.fill()}
-function boat(){
+const WHITE=['#fffdf5','#dbe3e0','#93a7a8','#b9c8c6','#ffffff','#f1efe4','#cfd9d7','#b7c5c4'],CORAL=['#ffc2ae','#f08f74','#a8452f','#c9614a','#ffd3c4','#ffb7a1','#ee8a6f','#d8705a'];
+function boat(wind=G.wind,c=WHITE){
   g.save();g.translate(.12,.16);g.fillStyle='#06353a66';hull(1.03);g.fill();g.restore();
   g.save();hull();g.clip();
-  g.fillStyle='#fffdf5';g.fillRect(-1,-1,1,2);g.fillStyle='#dbe3e0';g.fillRect(0,-1,1,2);
+  g.fillStyle=c[0];g.fillRect(-1,-1,1,2);g.fillStyle=c[1];g.fillRect(0,-1,1,2);
   g.strokeStyle='#5aa0d655';g.lineWidth=.022;g.beginPath();for(let y=-.8;y<.9;y+=.13){g.moveTo(-.5,y);g.lineTo(.5,y)}g.stroke();
   g.strokeStyle='#e4574a99';g.beginPath();g.moveTo(-.24,-1);g.lineTo(-.24,1);g.stroke();g.restore();
-  g.save();g.translate(0,.01);hull(.68);g.fillStyle='#93a7a8';g.fill();g.clip();g.fillStyle='#b9c8c6';g.fillRect(0,-1,1,2);g.restore();
-  const s=clamp(G.wind,-1,1)*.13; // paper sail leans with the breath
+  g.save();g.translate(0,.01);hull(.68);g.fillStyle=c[2];g.fill();g.clip();g.fillStyle=c[3];g.fillRect(0,-1,1,2);g.restore();
+  const s=clamp(wind,-1,1)*.13; // paper sail leans with the breath
   tri('#4a636855',[.05,-.42],[.42+s,.12],[.05,.5]);
-  tri('#ffffff',[0,-.5],[-.25,0],[s,-.02]);tri('#f1efe4',[0,.5],[-.25,0],[s,-.02]);tri('#cfd9d7',[0,-.5],[.25,0],[s,-.02]);tri('#b7c5c4',[0,.5],[.25,0],[s,-.02]);
+  tri(c[4],[0,-.5],[-.25,0],[s,-.02]);tri(c[5],[0,.5],[-.25,0],[s,-.02]);tri(c[6],[0,-.5],[.25,0],[s,-.02]);tri(c[7],[0,.5],[.25,0],[s,-.02]);
 }
 function flower(s){g.rotate(s);for(const[n,r,c,z]of[[10,.27,'#e06a00',.12],[8,.18,'#ff9410',.11],[6,.09,'#ffc533',.08]]){g.fillStyle=c;g.beginPath();for(let i=0;i<n;i++){const a=i/n*TAU;g.moveTo(0,0);g.arc(Math.cos(a)*r,Math.sin(a)*r,z,0,TAU)}g.fill()}}
 function obstacle(o){
@@ -273,14 +288,165 @@ function draw(dt){
     else if(p.k!=='ring'){g.fillStyle=p.k==='petal'?`rgba(255,170,30,${a})`:`rgba(230,255,250,${a})`;g.beginPath();g.arc(x,y,u*.09,0,TAU);g.fill()}}
 }
 
+/* ---------- Duel: best of 5, a hit on the other boat's side wins the round ----------
+   One simulation. The host (boat 0) runs it and decides hits; the guest (boat 1) sends its tilt and breath,
+   runs the same movement locally so it feels instant, and is nudged to the host's positions.
+   Units as in the stream. y points up the host's screen; h is the heading, clockwise from y. The guest's view is turned 180 degrees. */
+const DR=4.3,DH=3,WIN=3,ROCKS=[[-2,1.7,.62],[2,-1.7,.62]];
+let V=null;
+function place(){
+  const b=(x,y,h)=>({x,y,h,vx:0,vy:0,p:0,a:0,sink:0,stun:0,spin:0,trail:[]});
+  V.b=[b(-1.6,-4.8,0),b(1.6,4.8,Math.PI)];V.R=DR;V.clk=0;V.hit=-1;
+}
+function newDuel(kind,me){
+  V={kind,me,ph:'count',t:3.2,round:1,w:[0,0],fx:[],again:[0,0],stale:0,out:0,rem:{a:0,p:0},seen:'',tick:0,ai:0,hold:false};
+  place();state='duel';awake();$('thN').textContent=kind==='ai'?'Computer':'Them';$('windT').textContent='Tilt to turn, blow to go';$('rd').textContent='';$('ban').textContent='';show(null);
+}
+function closest(a,b,c,d){ // nearest points of segments ab and cd, as fractions along each
+  const ux=b[0]-a[0],uy=b[1]-a[1],vx=d[0]-c[0],vy=d[1]-c[1],wx=a[0]-c[0],wy=a[1]-c[1];
+  const A=ux*ux+uy*uy,B=ux*vx+uy*vy,C=vx*vx+vy*vy,D=ux*wx+uy*wy,E=vx*wx+vy*wy,q=A*C-B*B;
+  let s=q>1e-6?clamp((B*E-C*D)/q,0,1):.5,t=(B*s+E)/C;
+  if(t<0){t=0;s=clamp(-D/A,0,1)}else if(t>1){t=1;s=clamp((B-D)/A,0,1)}
+  return[s,t,a[0]+ux*s-c[0]-vx*t,a[1]+uy*s-c[1]-vy*t];
+}
+const BOW=.66,STERN=-.62,RAD=.3,ends=b=>[STERN,BOW].map(e=>[b.x+Math.sin(b.h)*e,b.y+Math.cos(b.h)*e]);
+function sim(dt){ // moves both boats; returns the boat that was T-boned, or -1
+  for(const b of V.b){
+    b.stun=Math.max(0,b.stun-dt);b.h+=(b.a*(b.stun?.4:1)*(3.2-1.5*Math.min(1,Math.hypot(b.vx,b.vy)/4.5))+b.spin)*dt;b.spin*=Math.exp(-4*dt); // slow boats turn tighter
+    const s=Math.sin(b.h),c=Math.cos(b.h);
+    let f=b.vx*s+b.vy*c,l=b.vx*c-b.vy*s;
+    f=(f+(1+6.8*b.p)*dt*(V.ph==='go'&&!b.stun?1:0))*Math.exp(-1.3*dt);l*=Math.exp(-3.2*dt);
+    b.vx=f*s+l*c;b.vy=f*c-l*s;b.x+=b.vx*dt;b.y+=b.vy*dt;
+    const bounce=(nx,ny,deep)=>{b.x+=nx*deep;b.y+=ny*deep;const v=b.vx*nx+b.vy*ny;if(v<0){b.vx-=nx*v*1.35;b.vy-=ny*v*1.35}};
+    for(const e of[.5,-.45]){
+      const x=b.x+s*e,y=b.y+c*e,cy=clamp(y,-DH,DH),d=Math.hypot(x,y-cy)||1e-6,over=d-(V.R-.32);
+      if(over>0)bounce(-x/d,(cy-y)/d,over);
+      for(const[rx,ry,rr]of ROCKS){const X=b.x+s*e-rx,Y=b.y+c*e-ry,q=Math.hypot(X,Y)||1e-6;if(q<rr+.3)bounce(X/q,Y/q,rr+.3-q)}
+    }
+  }
+  const[a,b]=V.b,[p,q]=ends(a),[m,n]=ends(b);let[sa,sb,dx,dy]=closest(p,q,m,n),d=Math.hypot(dx,dy);
+  if(d>=RAD*2)return-1;
+  const cross=Math.abs(Math.sin(a.h-b.h)),ram=(i,at,vt)=>{ // bow first, into the side, across it, with speed
+    const o=V.b[i],e=V.b[1-i],k=(o.vx-e.vx)*Math.sin(o.h)+(o.vy-e.vy)*Math.cos(o.h);return at>.7&&vt>.08&&vt<.92&&cross>.5&&k>1.2?k:0};
+  const ra=ram(0,sa,sb),rb=ram(1,sb,sa);
+  if(d<1e-4){dx=a.x-b.x;dy=a.y-b.y;d=Math.hypot(dx,dy)||1e-6;dx/=d;dy/=d;d=0}else{dx/=d;dy/=d}
+  const push=(RAD*2-d)/2;a.x+=dx*push;a.y+=dy*push;b.x-=dx*push;b.y-=dy*push;
+  if(ra||rb)return ra>=rb?1:0;
+  const v=(a.vx-b.vx)*dx+(a.vy-b.vy)*dy; // anything else knocks both boats apart, so each needs a fresh run-up
+  if(v<.5){
+    // Speed decides a head-on bump: the slower boat is thrown back, spun side-on and stunned. The faster one can follow up.
+    const luck=()=>.8+Math.random()*.4,fa=(.3+Math.hypot(a.vx,a.vy))*luck(),fb=(.3+Math.hypot(b.vx,b.vy))*luck(),la=clamp((fb/(fa+fb)-.35)/.3,0,1);
+    const knock=(o,x,y,k)=>{const j=1.4+k*2.2;o.vx+=x*j;o.vy+=y*j;o.spin=(x*Math.cos(o.h)-y*Math.sin(o.h)>0?1:-1)*(.8+k*6);o.stun=.15+k*.85};
+    knock(a,dx,dy,la);knock(b,-dx,-dy,1-la);splash((a.x+b.x)/2,(a.y+b.y)/2,8);tone(230,.1,.06,150)}
+  return-1;
+}
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+function think(dt){ // the computer: heads for where your side will be, puffs in bursts, meets your bow with its own
+  const b=V.b[1],o=V.b[0],D=Math.hypot(o.x-b.x,o.y-b.y),lead=Math.min(1,D/5);V.ai+=dt;
+  let want=Math.atan2(o.x+o.vx*lead-b.x,o.y+o.vy*lead-b.y);
+  const threat=Math.abs(wrap(Math.atan2(b.x-o.x,b.y-o.y)-o.h))<.45&&D<3.2;
+  if(threat)want=Math.atan2(o.x-b.x,o.y-b.y);
+  const d=wrap(want-b.h+Math.sin(V.ai*1.3)*.45);b.a=clamp(d*1.3,-.65,.65);b.p=Math.abs(d)<.5&&V.ai%2.2<1?.5:0;
+}
+function splash(x,y,n){for(let i=0;i<n;i++)V.fx.push({x,y,vx:(Math.random()-.5)*6,vy:(Math.random()-.5)*6,l:.6})}
+function phase(){ // runs on both phones whenever the round moves on
+  const won=V.hit===1-V.me;
+  if(V.ph==='count'){V.again=[0,0];V.tick=0;if(!$('dend').hidden)show(null)}
+  if(V.ph==='go'){$('ban').textContent='Blow!';tone(880,.2);V.clear=.8}
+  if(V.ph==='end'&&V.b[V.hit]){const b=V.b[V.hit];splash(b.x,b.y,26);$('ban').textContent=won?'T-bone! Your round':'They T-boned you';tone(won?700:200,.35,.12,won?1050:90);navigator.vibrate?.(won?60:[80,60,80])}
+  if(V.ph==='over'){const w=V.w[V.me]>V.w[1-V.me];$('ban').textContent='';$('deT').textContent=w?'You win the duel':'You lost the duel';$('deS').textContent=V.w[V.me]+' – '+V.w[1-V.me];$('deP').textContent='';$('reB').textContent='Rematch';$('reB').disabled=false;show('dend')}
+  const pip=n=>[0,1,2].map(i=>`<svg viewBox="0 0 26 18" class="${i<n?'':'gone'}"><path fill="currentColor" d="M13 0l6 10H7zM0 8l6 9h14l6-9-7 3H7z"/></svg>`).join(' ');
+  $('pA').innerHTML=pip(V.w[V.me]);$('pB').innerHTML=pip(V.w[1-V.me]);$('rd').textContent=`Round ${V.round} of 5`;
+}
+function duelStep(dt){
+  if(V.hold)return;const boss=V.me===0,live=V.ph==='go',mine=V.b[V.me],them=V.b[1-V.me];
+  mine.a=live?aim():0;mine.p=live?(keys[' ']?.8:breath.power):0;
+  if(V.kind==='net'){V.stale+=dt;if(V.stale>7)return lost('The connection to the other phone was lost.');if(boss){them.a=live?V.rem.a:0;them.p=live?V.rem.p:0}}
+  else if(live)think(dt);else them.a=them.p=0;
+  V.t-=dt;let hit=-1;
+  if(live){V.clk+=dt;V.R=Math.max(2.8,DR-Math.max(0,V.clk-20)*.05)} // after 20 s the mud closes in
+  if(V.ph!=='count')hit=sim(dt);
+  if(V.ph==='end'&&V.b[V.hit])V.b[V.hit].sink+=dt;
+  if(boss){
+    if(V.ph==='count'&&V.t<=0)V.ph='go';
+    else if(live&&hit>=0){V.hit=hit;V.w[1-hit]++;V.ph='end';V.t=2.6}
+    else if(V.ph==='end'&&V.t<=0){if(Math.max(...V.w)>=WIN)V.ph='over';else{V.round++;place();V.ph='count';V.t=3.2}}
+  }
+  if(V.seen!==V.ph+V.round){V.seen=V.ph+V.round;phase()}
+  if(V.ph==='count'){const n=clamp(Math.ceil(V.t),1,3);if(n!==V.tick){V.tick=n;$('ban').textContent=n;tone(440,.1)}}
+  if(V.clear>0&&(V.clear-=dt)<=0&&V.ph==='go')$('ban').textContent='';
+  if(V.kind==='net'&&(V.out+=dt)>.04){V.out=0;send(boss?{k:'s',ph:V.ph,t:V.t,r:V.round,w:V.w,R:V.R,c:V.clk,h:V.hit,b:V.b.map(b=>[b.x,b.y,b.h,b.vx,b.vy,b.p,b.a])}:{k:'i',a:mine.a,p:mine.p})}
+  for(const b of V.b){b.trail.unshift([b.x-Math.sin(b.h)*.6,b.y-Math.cos(b.h)*.6]);if(b.trail.length>40)b.trail.pop();if(b.p>.2&&Math.random()<dt*30)V.fx.push({x:b.x-Math.sin(b.h)*1.1,y:b.y-Math.cos(b.h)*1.1,vx:-Math.sin(b.h)*2+(Math.random()-.5),vy:-Math.cos(b.h)*2+(Math.random()-.5),l:.45})}
+  for(const f of V.fx){f.x+=f.vx*dt;f.y+=f.vy*dt;f.l-=dt}V.fx=V.fx.filter(f=>f.l>0);
+  $('fill').style.cssText=`width:${mine.p*100}%;left:${50-mine.p*50}%`;$('aim').style.left=50+aim()*46+'%';
+}
+function duelDraw(){
+  const want=Math.min(W/(DR*2+.9),(H-150)/((DR+DH)*2+.7));u=want;if(!plants.length||Math.abs(plants.u-u)/u>.02){bake();plants.u=u}
+  const f=V.me?-1:1,cx=W/2,cy=H/2+16,X=x=>cx+f*x*u,Y=y=>cy-f*y*u,t=performance.now()/1000;
+  const at=(x,y,fn,rot=0)=>{g.save();g.translate(X(x),Y(y));g.scale(u,u);g.rotate(rot);fn();g.restore()};
+  g.setTransform(D,0,0,D,0,0);g.fillStyle='#1b5534';g.fillRect(0,0,W,H);g.lineCap='round';
+  const pond=(R,c)=>{g.strokeStyle=c;g.lineWidth=R*2*u;g.beginPath();g.moveTo(cx,cy-DH*u);g.lineTo(cx,cy+DH*u);g.stroke()};
+  pond(DR+.75,'#8d3b22');pond(DR+.5,'#b9532f');pond(V.R+.2,'#6e2817');pond(V.R+.08,'#bfeee2');pond(V.R,'#116a70');pond(V.R*.88,'#17807f');pond(V.R*.6,'#22938c');
+  g.lineWidth=u*.03;for(let i=0;i<9;i++){const a=(t*.35+hash(i))%1,x=(hash(i+Math.floor(t*.35+hash(i))*13)-.5)*5,y=(hash(i*3+Math.floor(t*.35+hash(i))*7)-.5)*11;g.strokeStyle=`rgba(225,255,250,${.45*(1-a)})`;g.beginPath();g.arc(X(x),Y(y),u*a*.45,0,TAU);g.stroke()}
+  for(const b of V.b)for(const s of[-1,1]){g.strokeStyle='#e9fffa44';g.lineWidth=u*.06;g.beginPath();b.trail.forEach((p,i)=>g[i?'lineTo':'moveTo'](X(p[0])+s*u*(.08+i*.007),Y(p[1])));g.stroke()}
+  ROCKS.forEach(([x,y,r],i)=>at(x,y,()=>{G.t=t;obstacle({t:'rock',r,s:3+i*5})}));
+  V.b.forEach((b,i)=>{const k=clamp(b.sink/1.6,0,1);at(b.x,b.y,()=>{g.globalAlpha=1-k*.9;const z=1.12*(1-k*.45);g.scale(z,z);boat(b.a,i===V.me?WHITE:CORAL)},b.h+(f<0?Math.PI:0)+k*2.2)});
+  for(const p of V.fx){g.fillStyle=`rgba(235,255,250,${clamp(p.l*2,0,1)})`;g.beginPath();g.arc(X(p.x),Y(p.y),u*.09,0,TAU);g.fill()}
+  const S=u*3.2;for(let j=0;j*1.05*u<H+S;j++)for(let i=0;i*1.05*u<W+S;i++){const n=i*17+j*53,x=(i+hash(n)*.5)*1.05*u-u*.3,y=(j+hash(n+1)*.5)*1.05*u-u*.3,q=clamp(y,cy-DH*u,cy+DH*u);if(Math.hypot(x-cx,y-q)>(DR+1.75)*u)g.drawImage(plants[Math.floor(hash(n+2)*5)],x-S/2,y-S/2,S,S)}
+}
+
+/* ---------- Two phones: PeerJS introduces them by code, then they talk directly ---------- */
+const PRE='kashti-duel-v1-',online=()=>!(window.claude||/claude/.test(location.hostname));
+let peer=null,conn=null,joinT=0,code='';
+const send=m=>{if(conn?.open)conn.send(m)},num=(v,a,b)=>Number.isFinite(v)?clamp(v,a,b):0;
+const lib=()=>window.Peer?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='peerjs.min.js';e.onload=ok;e.onerror=no;document.head.append(e)});
+function hang(){clearTimeout(joinT);const c=conn,p=peer;conn=peer=null;c?.close();p?.destroy()}
+function lobby(note){hang();V=null;if(state!=='menu'){state='menu';fresh()}$('dMsg').hidden=!note&&online();$('dMsg').textContent=note||'Playing on two phones works in the web version of the game. Here you can practice.';$('net').hidden=!online();show('duel')}
+const lost=why=>{if(V?.kind==='net'||!$('dwait').hidden)lobby(why)};
+function wait(title,big,text,share){$('wT').textContent=title;$('code').textContent=big;$('wP').textContent=text;$('shareB').hidden=!share;$('shareB').textContent='Share link';show('dwait')}
+function attach(c,me){
+  conn=c;
+  c.on('open',()=>{if(conn!==c)return;clearTimeout(joinT);newDuel('net',me);if(me===0)peer?.disconnect()});
+  c.on('data',m=>{if(conn!==c||!V||!m)return;V.stale=0;
+    if(m.k==='i'&&me===0)V.rem={a:num(m.a,-1,1),p:num(m.p,0,1)};
+    else if(m.k==='r'){V.again[1-me]=1;rematch()}
+    else if(m.k==='s'&&me===1&&['count','go','end','over'].includes(m.ph)&&Array.isArray(m.b)&&m.b.length===2&&Array.isArray(m.w)){
+      const jump=m.ph!==V.ph;if(m.ph==='count'&&jump)place();
+      V.ph=m.ph;V.t=num(m.t,-9,9);V.round=num(m.r,1,5);V.w=[num(m.w[0],0,3),num(m.w[1],0,3)];V.R=num(m.R,2,DR);V.clk=num(m.c,0,1e4);V.hit=num(m.h,-1,1);
+      m.b.forEach((q,i)=>{if(!Array.isArray(q))return;const b=V.b[i],x=num(q[0],-9,9),y=num(q[1],-9,9),far=jump||Math.hypot(x-b.x,y-b.y)>1.8,k=far?1:i===1?.14:.35;
+        b.x+=(x-b.x)*k;b.y+=(y-b.y)*k;b.h+=wrap(num(q[2],-1e4,1e4)-b.h)*k;b.vx+=(num(q[3],-20,20)-b.vx)*k;b.vy+=(num(q[4],-20,20)-b.vy)*k;if(i===0){b.p=num(q[5],0,1);b.a=num(q[6],-1,1)}});
+    }});
+  c.on('close',()=>{if(conn===c)lost('The other player left.')});
+}
+async function hostGame(tries=0){
+  hang();wait('Starting a game','····','One moment.',false);
+  try{await lib()}catch{return lobby('Could not load the connection code. Check your internet and try again.')}
+  code=[...crypto.getRandomValues(new Uint32Array(4))].map(n=>'ABCDEFGHJKMNPQRSTUVWXYZ'[n%23]).join('');
+  const p=peer=new Peer(PRE+code,window.PEER_OPTS);
+  p.on('open',()=>{if(peer===p&&!V)wait('Your game code',code,'Send the link, or have the other player tap 1v1 duel and type this code. Keep this screen open.',true)});
+  p.on('connection',c=>{if(peer!==p)return;if(conn)c.on('open',()=>c.close());else attach(c,0)});
+  p.on('error',e=>{if(peer!==p||V)return;if(e.type==='unavailable-id'&&tries<4)hostGame(tries+1);else lobby('Could not start a game. Check your internet and try again.')});
+}
+async function joinGame(c){
+  c=c.toUpperCase().replace(/[^A-Z]/g,'');if(c.length!==4)return lobby('The code is 4 letters.');
+  hang();wait('Joining',c,'Connecting to the other phone.',false);
+  try{await lib()}catch{return lobby('Could not load the connection code. Check your internet and try again.')}
+  const p=peer=new Peer(window.PEER_OPTS);
+  joinT=setTimeout(()=>{if(peer===p&&!V)lobby('Could not reach the other phone. Try putting both phones on the same Wi-Fi.')},20000);
+  p.on('open',()=>{if(peer===p&&!conn)attach(p.connect(PRE+c,{reliable:true}),1)});
+  p.on('error',e=>{if(peer===p&&!V)lobby(e.type==='peer-unavailable'?'No game is waiting with that code.':'Could not connect. Check your internet and try again.')});
+}
+function rematch(){if(!V||V.ph!=='over')return;if(V.kind==='ai'||V.again[0]&&V.again[1]){if(V.me===0){V.w=[0,0];V.round=1;place();V.ph='count';V.t=3.2}}else if(V.again[1-V.me])$('deP').textContent='They want a rematch.'}
+let lock=null;const awake=async()=>{try{lock=await navigator.wakeLock?.request('screen')}catch{}}; // no touches while playing, so stop the screen dimming
+
 /* ---------- Screens ---------- */
-function show(id){$('sheet').hidden=!id;for(const s of['menu','cal','pause','over'])$(s).hidden=s!==id;$('hud').hidden=!!id}
+function show(id){$('sheet').hidden=!id;for(const s of['menu','cal','pause','over','duel','dwait','dpause','dend'])$(s).hidden=s!==id;$('hud').hidden=!!id;$('hud').className=state==='duel'?'duel':''}
 function lives(){$('lives').innerHTML=[0,1,2].map(i=>`<svg viewBox="0 0 26 18" class="${i<G.lives?'':'gone'}"><path fill="#fff" d="M13 0l6 10H7zM0 8l6 9h14l6-9-7 3H7z"/></svg>`).join(' ')}
-function menu(note){breath.close();state='menu';fresh();$('msg').hidden=!note;$('msg').textContent=note||'';$('best').textContent=best?`Your best: ${best} m`:'Uses the mic and tilt sensor. Nothing is recorded.';show('menu')}
-function play(){fresh();state='play';lives();show(null);$('windT').textContent='Tilt to aim, blow to push';last=0}
+function menu(note){hang();V=null;breath.close();state='menu';fresh();$('msg').hidden=!note;$('msg').textContent=note||'';$('best').textContent=best?`Your best: ${best} m`:'Uses the mic and tilt sensor. Nothing is recorded.';show('menu')}
+function play(){fresh();state='play';awake();lives();show(null);$('windT').textContent='Tilt to aim, blow to push';last=0}
 function over(){state='over';G.safe=1.6;const d=Math.floor(G.y*2),rec=d>best;if(rec){best=d;try{localStorage.setItem('kashti-best',d)}catch{}}
   $('score').textContent=d+' m';$('overP').textContent=`${G.fl} marigold${G.fl===1?'':'s'} gathered. ${rec?'That is your best run.':`Your best is ${best} m.`}`;setTimeout(()=>state==='over'&&show('over'),900)}
-let cal=null;
+let cal=null,ready=false,after='play',link=/^#([a-z]{4})$/i.exec(location.hash)?.[1].toUpperCase();
 function calPuff(){
   cal={s:'puff',t:0,db:0,flat:0,wait:.5,age:0};breath.learn=true;breath.flat=.36;
   $('phone').dataset.s='puff';$('phone').hidden=$('prog').hidden=false;$('calB').hidden=$('calR').hidden=true;$('progI').style.width=0;
@@ -288,8 +454,8 @@ function calPuff(){
 }
 function calTilt(){cal={s:'tilt',age:0,l:0,r:0};$('phone').dataset.s='tilt';$('progI').style.width=0;$('calT').textContent='Now tilt left, then right';$('calP').textContent='Lean the phone sideways, like a steering wheel. A small lean is enough.'}
 function calEnd(ok){cal=null;$('prog').hidden=true;$('calB').hidden=!ok;$('calR').hidden=false;
-  $('calT').textContent=ok?'Ready to sail':'No tilt sensor here';
-  $('calP').textContent=ok?'Lean the way you want to go, then puff. Tilting alone only aims. Your breath does the pushing.':'This browser is not sharing the tilt sensor. Open the game in Chrome on your phone and allow motion sensors for the site.'}
+  ready=ok;$('calB').textContent=after==='play'?'Set sail':'Continue';$('calT').textContent=ok?'Ready to sail':'No tilt sensor here';
+  $('calP').textContent=ok?'Tilting alone only aims. Your breath does the pushing, and short puffs are enough.':'This browser is not sharing the tilt sensor. Open the game in Chrome on your phone and allow motion sensors for the site.'}
 function calTick(dt){
   $('tiltP').style.transform=`rotate(${clamp(tilt.deg,-40,40)}deg)`;
   if(!cal)return;cal.age+=dt;
@@ -313,20 +479,27 @@ async function setup(){
     await tilt.open();
     if(window.claude?.use){const p=await Promise.race([claude.use('permissions'),new Promise(r=>setTimeout(r,3000))]);try{await p?.request(['microphone','motion'])}catch{}}
     await breath.open();breath.ref=null;state='cal';fresh();show('cal');calPuff()}
-  catch(e){menu(e.name==='NotFoundError'?'No microphone found on this device. The game needs one to play.':'The microphone is blocked here. Allow it for this site in your browser settings, then tap again.')}
+  catch(e){noMic(e)}
   $('breath').disabled=false;
 }
-$('breath').onclick=$('recal').onclick=$('calR').onclick=setup;
-$('calB').onclick=play;
+function noMic(e){menu(e.name==='NotFoundError'?'No microphone found on this device. The game needs one to play.':'The microphone is blocked here. Allow it for this site in your browser settings, then tap again.')}
+function land(){if(after==='play')return play();if(after==='join'&&link&&online()){const c=link;link=null;history.replaceState(null,'',location.pathname);$('duelB').textContent='1v1 duel';joinGame(c)}else lobby()}
+async function go(to){after=to;if(!ready)return setup();try{await breath.open()}catch(e){return noMic(e)}land()} // set up once, then straight in
+$('recal').onclick=$('calR').onclick=setup;$('calB').onclick=land;
+$('breath').onclick=()=>go('play');$('duelB').onclick=()=>go(link?'join':'duel');if(link&&online())$('duelB').textContent='Join duel '+link;
+$('hostB').onclick=()=>hostGame();$('joinF').onsubmit=e=>{e.preventDefault();joinGame($('codeI').value)};$('aiB').onclick=()=>newDuel('ai',0);$('dBack').onclick=()=>menu();$('wBack').onclick=()=>lobby();
+$('shareB').onclick=async()=>{const url=location.origin+location.pathname+'#'+code;try{if(navigator.share)await navigator.share({title:'Kashti duel',text:'Duel me in Kashti. Code: '+code,url});else{await navigator.clipboard.writeText(url);$('shareB').textContent='Link copied'}}catch{}};
+$('dGo').onclick=()=>{if(V)V.hold=false;show(V?.ph==='over'?'dend':null)};$('dQuit').onclick=$('deQ').onclick=()=>menu();
+$('reB').onclick=()=>{if(!V)return;V.again[V.me]=1;if(V.kind==='net'){send({k:'r'});$('reB').disabled=true;$('reB').textContent='Waiting for them'}rematch()};
 $('again').onclick=play;$('quit').onclick=$('quit2').onclick=()=>menu();
-const pause=()=>{if(state==='play'){state='pause';keys={};show('pause')}};
+const pause=()=>{if(state==='duel'&&V&&V.ph!=='over'){V.hold=V.kind==='ai';$('dpT').textContent=V.hold?'Paused':'The duel is still running';show('dpause')}else if(state==='play'){state='pause';keys={};show('pause')}};
 $('pauseB').onclick=pause;$('resume').onclick=()=>{state='play';show(null)};
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else if(ac)ac.resume()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else{ac?.resume();if(state==='play'||state==='duel')awake()}});
 addEventListener('keydown',e=>{if(e.key==='Escape')pause()});
 addEventListener('contextmenu',e=>e.preventDefault());
 let last=0;
-function frame(n){const dt=last?Math.min(.05,(n-last)/1000):.016;last=n;breath.update(dt);tilt.update();if(state==='cal')calTick(dt);if(state!=='pause')step(dt);draw(dt);requestAnimationFrame(frame)}
+function frame(n){const dt=last?Math.min(.05,(n-last)/1000):.016;last=n;breath.update(dt);tilt.update();if(state==='cal')calTick(dt);if(state==='duel'&&V){duelStep(dt);if(V&&state==='duel')duelDraw()}else{if(state!=='pause')step(dt);draw(dt)}requestAnimationFrame(frame)}
 size();menu();requestAnimationFrame(frame);
-if(location.protocol==='file:'||location.hostname==='localhost'){addEventListener('keydown',e=>{keys[e.key]=1});addEventListener('keyup',e=>delete keys[e.key]);window.T={play,breath,tilt,get G(){return G},get state(){return state}}}
+if(location.protocol==='file:'||location.hostname==='localhost'){addEventListener('keydown',e=>{keys[e.key]=1});addEventListener('keyup',e=>delete keys[e.key]);window.T={sim,newDuel,lobby,hostGame,joinGame,get V(){return V},get code(){return code},play,breath,tilt,get G(){return G},get state(){return state}}}
 }
 </script></body></html>
