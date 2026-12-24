@@ -62,7 +62,7 @@ h1,h2,p{margin:0}h1{font-size:clamp(44px,8vmin,64px);line-height:1;font-weight:8
     <h1>Kashti</h1>
     <p>Your paper boat is loose in a monsoon stream. Tilt the phone to aim, then blow to push the boat that way.</p>
     <p class="msg" id="msg" hidden></p>
-    <div class="btns"><button id="breath">Sail alone</button><button id="duelB">1v1 duel</button></div>
+    <div class="btns"><button id="breath">Sail alone</button><button id="duelB">1v1 duel</button><button id="redo" class="alt" hidden>Set up mic and tilt again</button></div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><p class="note" id="best"></p></div>
   </section>
   <section id="cal" hidden>
@@ -442,7 +442,7 @@ let lock=null;const awake=async()=>{try{lock=await navigator.wakeLock?.request('
 /* ---------- Screens ---------- */
 function show(id){$('sheet').hidden=!id;for(const s of['menu','cal','pause','over','duel','dwait','dpause','dend'])$(s).hidden=s!==id;$('hud').hidden=!!id;$('hud').className=state==='duel'?'duel':''}
 function lives(){$('lives').innerHTML=[0,1,2].map(i=>`<svg viewBox="0 0 26 18" class="${i<G.lives?'':'gone'}"><path fill="#fff" d="M13 0l6 10H7zM0 8l6 9h14l6-9-7 3H7z"/></svg>`).join(' ')}
-function menu(note){hang();V=null;breath.close();state='menu';fresh();$('msg').hidden=!note;$('msg').textContent=note||'';$('best').textContent=best?`Your best: ${best} m`:'Uses the mic and tilt sensor. Nothing is recorded.';show('menu')}
+function menu(note){hang();V=null;breath.close();state='menu';fresh();$('msg').hidden=!note;$('msg').textContent=note||'';$('best').textContent=best?`Your best: ${best} m`:'Uses the mic and tilt sensor. Nothing is recorded.';$('redo').hidden=!ready;show('menu')}
 function play(){fresh();state='play';awake();lives();show(null);$('windT').textContent='Tilt to aim, blow to push';last=0}
 function over(){state='over';G.safe=1.6;const d=Math.floor(G.y*2),rec=d>best;if(rec){best=d;try{localStorage.setItem('kashti-best',d)}catch{}}
   $('score').textContent=d+' m';$('overP').textContent=`${G.fl} marigold${G.fl===1?'':'s'} gathered. ${rec?'That is your best run.':`Your best is ${best} m.`}`;setTimeout(()=>state==='over'&&show('over'),900)}
@@ -454,7 +454,8 @@ function calPuff(){
 }
 function calTilt(){cal={s:'tilt',age:0,l:0,r:0};$('phone').dataset.s='tilt';$('progI').style.width=0;$('calT').textContent='Now tilt left, then right';$('calP').textContent='Lean the phone sideways, like a steering wheel. A small lean is enough.'}
 function calEnd(ok){cal=null;$('prog').hidden=true;$('calB').hidden=!ok;$('calR').hidden=false;
-  ready=ok;$('calB').textContent=after==='play'?'Set sail':'Continue';$('calT').textContent=ok?'Ready to sail':'No tilt sensor here';
+  ready=ok;if(ok)try{localStorage.setItem('kashti-setup',JSON.stringify({ref:breath.ref,flat:breath.flat}))}catch{}
+  $('calB').textContent=after==='play'?'Set sail':'Continue';$('calT').textContent=ok?'Ready to sail':'No tilt sensor here';
   $('calP').textContent=ok?'Tilting alone only aims. Your breath does the pushing, and short puffs are enough.':'This browser is not sharing the tilt sensor. Open the game in Chrome on your phone and allow motion sensors for the site.'}
 function calTick(dt){
   $('tiltP').style.transform=`rotate(${clamp(tilt.deg,-40,40)}deg)`;
@@ -484,8 +485,14 @@ async function setup(){
 }
 function noMic(e){menu(e.name==='NotFoundError'?'No microphone found on this device. The game needs one to play.':'The microphone is blocked here. Allow it for this site in your browser settings, then tap again.')}
 function land(){if(after==='play')return play();if(after==='join'&&link&&online()){const c=link;link=null;history.replaceState(null,'',location.pathname);$('duelB').textContent='1v1 duel';joinGame(c)}else lobby()}
-async function go(to){after=to;if(!ready)return setup();try{await breath.open()}catch(e){return noMic(e)}land()} // set up once, then straight in
-$('recal').onclick=$('calR').onclick=setup;$('calB').onclick=land;
+async function go(to){ // set up once per device, then straight in
+  after=to;if(!ready)return setup();
+  try{await tilt.open();await breath.open()}catch(e){return noMic(e)}
+  for(let i=0;i<15&&!tilt.seen;i++)await new Promise(ok=>setTimeout(ok,100));
+  if(tilt.seen)land();else setup(); // sensor went quiet: setup explains what to do
+}
+try{const c=JSON.parse(localStorage.getItem('kashti-setup'));if(c&&c.ref>-100&&c.ref<20&&c.flat>=.2&&c.flat<=.36){breath.ref=c.ref;breath.flat=c.flat;ready=true}}catch{}
+$('recal').onclick=$('calR').onclick=setup;$('redo').onclick=()=>{after='play';setup()};$('calB').onclick=land;
 $('breath').onclick=()=>go('play');$('duelB').onclick=()=>go(link?'join':'duel');if(link&&online())$('duelB').textContent='Join duel '+link;
 $('hostB').onclick=()=>hostGame();$('joinF').onsubmit=e=>{e.preventDefault();joinGame($('codeI').value)};$('aiB').onclick=()=>newDuel('ai',0);$('dBack').onclick=()=>menu();$('wBack').onclick=()=>lobby();
 $('shareB').onclick=async()=>{const url=location.origin+location.pathname+'#'+code;try{if(navigator.share)await navigator.share({title:'Kashti duel',text:'Duel me in Kashti. Code: '+code,url});else{await navigator.clipboard.writeText(url);$('shareB').textContent='Link copied'}}catch{}};
